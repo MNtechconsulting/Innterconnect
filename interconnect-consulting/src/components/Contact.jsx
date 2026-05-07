@@ -1,14 +1,12 @@
 import { useState, useRef } from 'react'
 import emailjs from '@emailjs/browser'
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
+import { db, track } from '../firebase'
 
 // ─── EmailJS config ────────────────────────────────────────────────────────
-// 1. Sign up free at https://www.emailjs.com
-// 2. Add an Email Service (Gmail, Outlook, etc.) → copy the Service ID below
-// 3. Create an Email Template → copy the Template ID below
-// 4. Go to Account → API Keys → copy your Public Key below
-const EMAILJS_SERVICE_ID  = 'service_ivcpbpj'   // e.g. 'service_abc123'
-const EMAILJS_TEMPLATE_ID = 'template_fap3pxg'  // e.g. 'template_xyz789'
-const EMAILJS_PUBLIC_KEY  = 'AnN77SFGlU3mwuXd2'   // e.g. 'aBcDeFgHiJkLmNoP'
+const EMAILJS_SERVICE_ID  = 'service_ivcpbpj'
+const EMAILJS_TEMPLATE_ID = 'template_fap3pxg'
+const EMAILJS_PUBLIC_KEY  = 'AnN77SFGlU3mwuXd2'
 // ───────────────────────────────────────────────────────────────────────────
 
 const initialForm = {
@@ -35,16 +33,28 @@ export default function Contact() {
     setErrorMsg('')
 
     try {
+      // 1. Save to Firestore
+      await addDoc(collection(db, 'submissions'), {
+        ...form,
+        status: 'new',
+        createdAt: serverTimestamp(),
+      })
+
+      // 2. Send email notification via EmailJS
       await emailjs.sendForm(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         formRef.current,
         { publicKey: EMAILJS_PUBLIC_KEY }
       )
+
+      // 3. Track analytics event
+      track('contact_form_submit', { service: form.service })
+
       setStatus('success')
       setForm(initialForm)
     } catch (err) {
-      console.error('EmailJS error:', err)
+      console.error('Submission error:', err)
       setErrorMsg('Something went wrong. Please email us directly.')
       setStatus('error')
     }
@@ -81,10 +91,10 @@ export default function Contact() {
                 <div>
                   <p className="text-xs text-gray-500 mb-0.5">Email</p>
                   <a
-                    href="mailto:info@interconnectconsultingllc.com"
+                    href="mailto:interconnectconsultingllc@gmail.com"
                     className="text-white hover:text-electric-400 transition-colors"
                   >
-                    info@interconnectconsultingllc.com
+                    interconnectconsultingllc@gmail.com
                   </a>
                 </div>
               </div>
